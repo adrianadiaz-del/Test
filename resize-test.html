@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resize Test</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f5f7fa;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  #wrapper {
+    width: 600px;
+    transform-origin: top left;
+    background: #f5f7fa;
+    padding: 24px;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid #e2e6ea;
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .step-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #0062cc;
+    margin-bottom: 6px;
+  }
+
+  .step-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a1a2e;
+    margin-bottom: 10px;
+  }
+
+  .step-body {
+    font-size: 14px;
+    color: #555;
+    line-height: 1.6;
+  }
+
+  .hidden { display: none; }
+
+  .btn {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 10px 22px;
+    background: #0062cc;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn:hover { background: #0051a8; }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e6ea;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: #0062cc;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+
+  .complete-box {
+    background: #eaf6ee;
+    border: 1px solid #b7e0c4;
+    border-radius: 10px;
+    padding: 20px 24px;
+    text-align: center;
+    color: #1a6e35;
+    font-weight: 600;
+    font-size: 15px;
+    display: none;
+  }
+
+  .resize-note {
+    font-size: 11px;
+    color: #999;
+    text-align: center;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e2e6ea;
+  }
+</style>
+</head>
+<body>
+<div id="wrapper">
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress" style="width: 0%"></div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="card" id="step1">
+    <div class="step-label">Step 1 of 3</div>
+    <div class="step-title">Navigate to the Service Panel</div>
+    <div class="step-body">
+      Tap the gear icon in the bottom-left corner of the machine screen to open the Service Panel. Enter PIN <strong>1986</strong> when prompted.
+    </div>
+    <button class="btn" onclick="showStep(2)">Got it — Next ›</button>
+  </div>
+
+  <!-- Step 2 (hidden initially) -->
+  <div class="card hidden" id="step2">
+    <div class="step-label">Step 2 of 3</div>
+    <div class="step-title">Locate the CO2 Tank</div>
+    <div class="step-body">
+      Open the cabinet door. The CO2 tank is secured with a safety strap on the left side. Check the pressure gauge — if it reads below 200 PSI, the tank needs replacing.
+    </div>
+    <button class="btn" onclick="showStep(3)">Got it — Next ›</button>
+  </div>
+
+  <!-- Step 3 (hidden initially) -->
+  <div class="card hidden" id="step3">
+    <div class="step-label">Step 3 of 3</div>
+    <div class="step-title">Confirm Tank Size</div>
+    <div class="step-body">
+      Both the Countertop 1.5 and Standup 2.0 are compatible with 5 lb., 10 lb., and 20 lb. CO2 tanks. Confirm the replacement tank size before installing.
+    </div>
+    <button class="btn" onclick="showComplete()">Done ›</button>
+  </div>
+
+  <!-- Complete -->
+  <div class="complete-box" id="complete">
+    ✅ Test complete! If this box appeared without scrolling and there is no empty space below, postMessage height resizing is working.
+  </div>
+
+  <div class="resize-note" id="resize-note">
+    Height sent to parent: <span id="height-out">—</span>px &nbsp;|&nbsp; Scale: <span id="scale-out">—</span>
+  </div>
+
+</div>
+
+<script>
+  var currentStep = 1;
+  var totalSteps = 3;
+
+  function scaleAndResize() {
+    var designWidth = 600;
+    var actualWidth = document.body.offsetWidth || document.documentElement.offsetWidth;
+    var scale = actualWidth / designWidth;
+
+    var wrapper = document.getElementById('wrapper');
+    wrapper.style.transform = 'scale(' + scale + ')';
+    wrapper.style.transformOrigin = 'top left';
+    wrapper.style.width = designWidth + 'px';
+
+    var scaledHeight = Math.ceil(wrapper.offsetHeight * scale);
+    document.body.style.height = scaledHeight + 'px';
+
+    document.getElementById('height-out').textContent = scaledHeight;
+    document.getElementById('scale-out').textContent = scale.toFixed(2);
+
+    window.parent.postMessage({ height: scaledHeight }, '*');
+    window.parent.postMessage(scaledHeight, '*');
+  }
+
+  function showStep(n) {
+    document.getElementById('step' + (n - 1)).classList.add('hidden');
+    document.getElementById('step' + n).classList.remove('hidden');
+    currentStep = n;
+    document.getElementById('progress').style.width = ((n - 1) / totalSteps * 100) + '%';
+    setTimeout(scaleAndResize, 50);
+  }
+
+  function showComplete() {
+    document.getElementById('step3').classList.add('hidden');
+    document.getElementById('complete').style.display = 'block';
+    document.getElementById('progress').style.width = '100%';
+    setTimeout(scaleAndResize, 50);
+  }
+
+  window.addEventListener('load', scaleAndResize);
+  window.addEventListener('resize', scaleAndResize);
+</script>
+</body>
+</html>
